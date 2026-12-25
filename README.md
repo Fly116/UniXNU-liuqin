@@ -21,7 +21,8 @@
 > [docs/status-2026-11-25.md](docs/status-2026-11-25.md)、[§十二](#十二后来人如何接手详细)。
 > 网盘（镜像/变体树/补丁）：<https://pan.baidu.com/s/1V1Gv6C-8MRO38GmQN9lOoQ?pwd=13r6> 提取码 **13r6**。
 >
-> 设备保持 **Android 13 / MIUI 14 V14.0.3.0.TMYCNXM**；不要升级 HyperOS 2/3（当前 BootShim/EDK2 链不兼容，UEFI 早期 `ArmCpuDxe` abort）。
+> ⚠️ **仅限本仓库这条旧链**：设备保持 **Android 13 / MIUI 14 V14.0.3.0.TMYCNXM**；不要升级 HyperOS 2/3（旧 BootShim/EDK2 链不兼容，UEFI 早期 `ArmCpuDxe` abort）。
+> 上表的新项目改用不同的 UEFI 链（document97 的 `uefi-liuqin`、jcs66/menglilongxia 的 `uefi-sheng` `WaipioPkg`；jcs66 可跑在 HyperOS 上），**不受此限**，请按其 README 的基线操作。
 
 ---
 
