@@ -2,31 +2,30 @@
 
 在高通骁龙 8+ Gen 1（SM8475）的小米平板 6 Pro 上把 XNU（Darwin / iPadOS 内核）跑起来的移植仓库。
 
-> ## ⚠️ 项目暂停中（大约于2026年12月底至2027年1月初恢复）；当前仍不能进入 iPadOS 界面
+> ## 📦 历史归档：本项目已于 2026-11-25 停摆，后续由社区接续并已进桌面（2026-12-25 更新）
 >
-> **2026-11-25 状态：UFS 存储链、三卷 APFS、用户态 init 全部打通；launchd 的 dyld 启动被
-> `fcntl(F_ADDFILESIGS)` 返回 85 (EBADEXEC) 拒绝——根因已定位到具体的数据块（见 §一/§四）。**
+> 本仓库记录的是 2026-11-21～25 在 liuqin（SM8475）上走 **pong 栈（document97@fe0e8d79 + V..ac 累积变体）**的过程：
+> UFS → 三卷 APFS → 用户态 `/pong/init` → `execve(/sbin/launchd.ios)`，最终卡在 dyld 共享缓存签名注册
+> **85 (EBADEXEC)**。**本仓库不再主动开发**，请勿在旧树上继续推进——同设备的当前最佳进度见下表：
 >
-> 已验证链路：固件 → DarwinBoot → XNU → UFS 传输（`transport ready LUN=0 block=4096 blocks=30491648`）
-> → GPT / SHNGROOT 清单 → **OS / SystemOS / Data 三卷 APFS 挂载** → **用户态 `/pong/init` 执行**
-> → `execve(/sbin/launchd.ios)` 成功（PID 1 进入用户态）→ 触摸驱动 ready
-> （`liuqin touch: ready: novatek_nt36532_m81_fw_csot.bin`）。
+> | 接续项目 | 系统 | 截至 2026-12-25 的进度 | 硬件/基线 |
+> |---|---|---|---|
+> | [document97/UniXNU-liuqin](https://github.com/document97/UniXNU-liuqin)（`liuqin` 分支，12-24） | iPadOS 18.7.10 / 22H374 | ✅ **已进 SpringBoard 桌面**：Adreno 730 Metal（GMU/ZAP/Turnip）、8 核 SMP、Wi-Fi WPA2/DHCP、USB-CDC 实时控制台、2.8K 原生键盘、背光/触控/电池/ADSP。未完成：音频（4×CS35L41 未适配）、蓝牙、Safari 分块渲染与 `WebKit.GPU` jetsam（684MB）、3.5–4.5 分钟 GPU 突刺白屏（实验项默认关闭） | 8+128 CSOT，MIUI `V14.0.9.0.TMYCNXM` 基线；`launchd_unsecure_cache=1`（11-28 加入） |
+> | [jcs66/UniXNU-liuqin-ipados27](https://github.com/jcs66/UniXNU-liuqin-ipados27)（12-23） | iPadOS 27.0.1 / 24A446（arm64e） | ✅ **目前最完整**：4×CS35L41 四扬声器 + WCD938x SoundWire 麦克风（`audio=5`）、照片/Safari 视频音频播放、Wi-Fi（~50.9Mbps，WMM/A-MPDU）、蓝牙 BLE+Classic、**M2/M3 深睡唤醒**、SLPI 传感器与 4 向自动旋转、10 档 GPU DCVS、USB OTG 侧载/syslog。限制：OpenGL ES 视频黑屏、Files "Browse" 崩溃、无 VPU2 硬解/陀螺仪 | 8+256 默认（可改 128/512），`touch-fw` 分 Tianma/CSOT |
+> | [menglilongxia/UniXNU-liuqin-ipados27](https://github.com/menglilongxia/UniXNU-liuqin-ipados27)（12-06） | iPadOS 27.0.1 / 24A446 | ✅ 同线：~9.37GiB 可用内存、Wi-Fi 5 866Mbps、蓝牙、**音频（4×CS35L41 + 麦克风）**、GPU 13 档 DCVS；未做深睡/传感器/VPU2 | 12+512 |
+> | [verssionhack/UniXNU-liuqin](https://github.com/verssionhack/UniXNU-liuqin)（11-26） | **macOS 27.3 / 26C5035r** | 🟡 **已进 macOS 桌面**（WindowServer/Dock/Finder/Terminal）：Adreno 730 Metal、2880×1800 120/144Hz、触控、持久 APFS Data（~199GiB）、Wi-Fi 仅扫描、蓝牙仅控制器。**音频/相机/电池 UI/睡眠未开始**；键盘保护套 I2C 超时 | 需 HyperOS/相应 UEFI 链；非本文旧树 |
 >
-> **当前唯一阻塞**：dyld 加载共享缓存时 `check_signature fid:11: error = 85` → 共享缓存不加载 →
-> libSystem 找不到 → launchd 退出。2026-11-24 已定位到 **dyld 主缓存（557,056 B）block 32
-> （off 0x80000，code 区最后 16 KiB）**：内核实际算出的内容在 11 GB 镜像中 0 次命中，
-> Apple 原版块 32 head 为 `lib/libchannel.d`、尾部全 0；生成链复制环节已排除（见 §四）。
-> **下一轮第一件事：`fastboot boot boot-ai4-reread.img` 拍 `PONG native4K: reread` 行**（见 §十二）。
+> 请直接以上表项目的最新代码/Release 为准（[UniXNU 官方 liuqin 目录](https://github.com/UniXNU/UniXNU/blob/main/docs/zh/devices/models/liuqin.md)）。
+> 本仓库的价值保留为：**85 的块级定位方法（dyld 主缓存 557,056B 的 block 32 / off 0x80000、native4K 诊断补丁）、全部历史镜像与脚本、
+> 踩坑记录（`unixnu.toml` 是 boot args 真源、`0001-*.patch` 命名规则、ditto 复制无损验证、AMFI 排除等）**——见 §四、
+> [docs/status-2026-11-25.md](docs/status-2026-11-25.md)、[§十二](#十二后来人如何接手详细)。
+> 网盘（镜像/变体树/补丁）：<https://pan.baidu.com/s/1V1Gv6C-8MRO38GmQN9lOoQ?pwd=13r6> 提取码 **13r6**。
 >
-> **停摆归档**：完整交接见 [docs/status-2026-11-25.md](docs/status-2026-11-25.md)；
-> 网盘资源见 [§十二.8](#十二后来人如何接手详细)。
->
-> 设备保持 **Android 13 / MIUI 14 V14.0.3.0.TMYCNXM**；HyperOS 2/3 的引导实验已证明与当前
-> BootShim/EDK2 链不兼容（UEFI 早期 `ArmCpuDxe` abort），不作为测试路线。
+> 设备保持 **Android 13 / MIUI 14 V14.0.3.0.TMYCNXM**；不要升级 HyperOS 2/3（当前 BootShim/EDK2 链不兼容，UEFI 早期 `ArmCpuDxe` abort）。
 
 ---
 
-## 一、一句话现状
+## 一、一句话现状（2026-11-25 归档时）
 
 **已从"UFS 命令无法完成"推进到"三卷 APFS 挂载 + 用户态 launchd.ios 进程运行，卡在 dyld 共享缓存签名注册"。**
 
@@ -223,7 +222,9 @@ fastboot boot boot-ai4-reread.img           # 只在内存启动；重启即回 
 > 32 GiB 的 `userdata.simg` 超过 GitHub 单文件 2 GiB 限制，未随 Release 上传；
 > **2026-11-25 起已在网盘提供**（见 §十二.8），或用 `userdata.yml` 重建（见 §5.1）。
 
-## 八、下一步路线（按优先级）
+## 八、下一步路线（2026-11-25 记录；已归档，仅作历史参考）
+
+> 项目已归档，实际后续路线见顶部「2026-12-25 更新」指路牌与各接续仓库；以下保留归档时的计划。
 
 1. **判别并修复 85 的最后一跳**：boot `boot-ai4-reread.img` → 按 §4.1 的判据读 `reread` 行：
    - 若重读正确：把 `cs_native4k_prepare` 的读改为小 I/O（如逐 64 KiB/16 KiB），
@@ -363,7 +364,7 @@ fastboot boot boot-ai4-reread.img           # 只在内存启动；重启即回 
 | 挂根但 85 一直复现 | 见 §四：块 32 与 Apple 原版不符 | 跑 ai4 重读判别 |
 | IPSW/artifact 下载超时 | 大文件直连不稳 | 走代理 7897，或让有带宽的人代下 |
 
-### 12.5 判别 85 的完整命令清单（下一轮第一步）
+### 12.5 判别 85 的完整命令清单（归档时的下一步；如需验证历史诊断）
 ```bash
 # 1. 确认设备在 fastboot
 fastboot devices                       # 期望 a0b7e323 fastboot
